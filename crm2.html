@@ -4,19 +4,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>CRM Geolocalizado & Mapa de Calor</title>
-    
+    <link rel="icon" href="data:,">
+
+    <!-- Otimização Canvas2D para evitar avisos do leaflet-heat -->
+    <script>
+        (function () {
+            const origGetContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+                if (type === '2d') {
+                    attrs = Object.assign({}, attrs, { willReadFrequently: true });
+                }
+                return origGetContext.call(this, type, attrs);
+            };
+        })();
+    </script>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <!-- Leaflet CSS & JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    
+
     <!-- Leaflet.heat Plugin -->
     <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 
@@ -162,7 +176,7 @@
 
         <!-- PAINEL LATERAL DE FILTROS E CRM -->
         <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-[88vw] max-w-[370px] bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shadow-xl lg:shadow-none h-full">
-            
+
             <div class="p-3 border-b border-slate-200 bg-slate-50/70 shrink-0">
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl">
                     <button id="tab-btn-filtros" onclick="alternarAbaSidebar('filtros')" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
@@ -192,7 +206,7 @@
 
             <!-- CONTEÚDO ABA 1: FILTROS -->
             <div id="panel-filtros" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
-                
+
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Controles do Mapa</span>
                     <button onclick="limparFiltros()" class="text-xs font-bold text-orange-600 hover:text-orange-700 hover:underline">
