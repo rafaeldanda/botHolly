@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>E-commerce - Me Leva</title>
+    <title>HollyBrasil.com.br</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
@@ -351,7 +351,7 @@
         const skeleton = document.getElementById('loading-skeleton');
         if (skeleton) skeleton.classList.add('hidden');
         
-        document.getElementById('nome-loja').textContent = db.loja.nome || "ME LEVA";
+        document.getElementById('nome-loja').textContent = db.loja.nomeEmpresa || "Carregando";
 
         const combosAtivos = db.combos.filter(c => String(c.ativo) === "true");
         const combosContent = document.getElementById('combos-content');
