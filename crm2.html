@@ -546,12 +546,26 @@
 
                 L.control.zoom({ position: 'topright' }).addTo(map);
 
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-                    attribution: '&copy; OpenStreetMap &copy; CARTO',
-                    subdomains: 'abcd',
+                const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors',
                     maxZoom: 19
-                }).addTo(map);
+                });
 
+                const fallbackLayer = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap HOT',
+                    maxZoom: 19
+                });
+
+                let erroTilesCount = 0;
+                osmLayer.on('tileerror', () => {
+                    erroTilesCount += 1;
+                    if (erroTilesCount >= 4 && !map.hasLayer(fallbackLayer)) {
+                        map.removeLayer(osmLayer);
+                        fallbackLayer.addTo(map);
+                    }
+                });
+
+                osmLayer.addTo(map);
                 markersLayer = L.layerGroup().addTo(map);
 
                 map.on('moveend', () => {
