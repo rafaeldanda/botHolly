@@ -478,6 +478,7 @@
     function setEntrega(s) { entregaAtiva = s; atualizarCarrinhoUI(); }
 
     function atualizarCarrinhoUI() {
+	
         const itemsCont = document.getElementById('cart-items');
         const footerCont = document.getElementById('cart-footer');
         
@@ -519,6 +520,7 @@
         const tele = entregaAtiva ? parseFloat(valorTeleCalculado || 0) : 0;
         const valorCupom = subtotal * (descontoAtivo / 100);
         const total = (subtotal + tele) - valorCupom;
+		console.log("sdfsdf "+tele);
 
         footerCont.innerHTML = `
             <div class="space-y-4">
@@ -546,7 +548,7 @@
                 </select>
                 <div class="pt-4 border-t text-xs font-bold uppercase italic space-y-1">
                     <div class="flex justify-between text-gray-400"><span>Subtotal</span><span>R$ ${subtotal.toFixed(2)}</span></div>
-                    ${entregaAtiva ? `<div class="flex justify-between text-gray-400"><span>Entrega</span><span>R$ ${tele.toFixed(2)}</span></div>` : ''}
+                    ${entregaAtiva ? `<div class="flex justify-between text-gray-400"><span>Entrega</span><span>${tele == 0 ? 'Gratis' : `R$ ${Number(tele).toFixed(2)}`}</span></div>` : ''}
                     ${descontoAtivo > 0 ? `<div class="flex justify-between text-green-600"><span>Desconto (${descontoAtivo}%)</span><span>- R$ ${valorCupom.toFixed(2)}</span></div>` : ''}
                     <div class="flex justify-between text-xl font-black border-t pt-2 mt-2"><span>TOTAL</span><span>R$ ${Math.max(0, total).toFixed(2)}</span></div>
                 </div>
@@ -604,64 +606,70 @@
 	  
 	
 	async function calcularValorTeleDinamico() {
-    const rua = document.getElementById('cli-end')?.value;
-    const num = document.getElementById('cli-num')?.value;
-    
-    // 1. Verificações de segurança
-    if (!rua || !num || !db.loja.endereco) return;
+	
+		const rua = document.getElementById('cli-end')?.value;
+		const num = document.getElementById('cli-num')?.value;
+		
+		// 1. Verificações de segurança
+		if (!rua || !num || !db.loja.endereco) return;
 
-    // 2. Definição dos endereços (faltava isso no seu código)
-    const endLoja = typeof db.loja.endereco === 'object' 
-        ? `${db.loja.endereco.rua}, ${db.loja.endereco.numero}` 
-        : db.loja.endereco;
-    const endCli = `${rua}, ${num}, ${db.loja.cidade || 'Porto Alegre'}`;
+		// 2. Definição dos endereços (faltava isso no seu código)
+		const endLoja = typeof db.loja.endereco === 'object' 
+			? `${db.loja.endereco.rua}, ${db.loja.endereco.numero}` 
+			: db.loja.endereco;
+		const endCli = `${rua}, ${num}, ${db.loja.cidade || 'Porto Alegre'}`;
 
-    try {
-        // 3. Obtém coordenadas
-        const cLoja = await getCoords(endLoja);
-        const cCli = await getCoords(endCli, cLoja); // Usa a loja como proximidade
+		try {
+			// 3. Obtém coordenadas
+			const cLoja = await getCoords(endLoja);
+			const cCli = await getCoords(endCli, cLoja); // Usa a loja como proximidade
 
-        if (cLoja && cCli) {
-            const res = await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${cLoja[0]},${cLoja[1]};${cCli[0]},${cCli[1]}?access_token=${TOKEN_MAP_DELIVERY}`);
-            const data = await res.json();
+			if (cLoja && cCli) {
+				const res = await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${cLoja[0]},${cLoja[1]};${cCli[0]},${cCli[1]}?access_token=${TOKEN_MAP_DELIVERY}`);
+				const data = await res.json();
 
-            if (data.routes?.length > 0) {
-			    const km = data.routes[0].distance / 1000;
-			
-			    // --- PROTEÇÃO CONTRA SOBREPOSIÇÃO ---
-			    // Tentamos ler uma chave exclusiva para o PREÇO (valorTelePorKm).
-			    // Se ela não existir (undefined), usamos o valor fixo 2.5.
-			    // NUNCA usamos db.config.valorTele para ler o multiplicador, pois ele é sobrescrito.
-			    const precoPorKm = parseFloat(db.config.valorTele || 0);
-			    const valorMinimo = parseFloat(db.config.valorMinimo || 0);
-			
-			    // Cálculo Final
-			    const resultadoFrete = Math.max(km * precoPorKm, valorMinimo);
+				if (data.routes?.length > 0) {
+					const km = data.routes[0].distance / 1000;
 				
-				if(resultadoFrete >= 20){
-					alert("Identificamos que o valor da tele-entrega ficou acima do normal.\nVerifica se o edereço esta com 'rua/av' junto ao endereço.\n\nerrado: 'albion'\ncerto: 'rua albion'  ");
-				}
+					// --- PROTEÇÃO CONTRA SOBREPOSIÇÃO ---
+					// Tentamos ler uma chave exclusiva para o PREÇO (valorTelePorKm).
+					// Se ela não existir (undefined), usamos o valor fixo 2.5.
+					// NUNCA usamos db.config.valorTele para ler o multiplicador, pois ele é sobrescrito.
+					const precoPorKm = parseFloat(db.config.valorTele || 0);
+					const valorMinimo = parseFloat(db.config.valorMinimo || 0);
 				
-			    // Aqui salvamos o resultado para a UI e para o envio do pedido
-			    if(resultadoFrete < db.config.valorMinimo){
-					valorTeleCalculado = db.config.valorMinimo;
-					console.log("Tele minima: " + valorTeleCalculado);
-				} else {
-					valorTeleCalculado = resultadoFrete;
-					console.log("Tele valor calculado: " + valorTeleCalculado);
+					// Cálculo Final
+					const resultadoFrete = Math.max(km * precoPorKm, valorMinimo);
+					
+					if(resultadoFrete >= 20){
+						alert("Identificamos que o valor da tele-entrega ficou acima do normal.\nVerifica se o edereço esta com 'rua/av' junto ao endereço.\n\nerrado: 'albion'\ncerto: 'rua albion'  ");
+					}
+					
+					if(valorMinimo == 0 && precoPorKm == 0){
+						//entregaAtiva = false;
+					}else {
+						// Aqui salvamos o resultado para a UI e para o envio do pedido
+						if(resultadoFrete < db.config.valorMinimo){
+							valorTeleCalculado = db.config.valorMinimo;
+							console.log("Tele minima: " + valorTeleCalculado);
+						} else {
+							valorTeleCalculado = resultadoFrete;
+							console.log("Tele valor calculado: " + valorTeleCalculado);
+						}
+					
+						// Log para você conferir no console (F12) que o precoPorKm não mudou
+						console.log(`Cálculo: ${km.toFixed(2)}km x R$ ${precoPorKm.toFixed(2)} (Min: R$ ${valorMinimo.toFixed(2)})`);
+						console.log(`Resultado salvo em valorTele: R$ ${db.config.valorTele.toFixed(2)}`);
+					}
+					
+										
+					atualizarCarrinhoUI();
 				}
-			
-			    // Log para você conferir no console (F12) que o precoPorKm não mudou
-			    console.log(`Cálculo: ${km.toFixed(2)}km x R$ ${precoPorKm.toFixed(2)} (Min: R$ ${valorMinimo.toFixed(2)})`);
-			    console.log(`Resultado salvo em valorTele: R$ ${db.config.valorTele.toFixed(2)}`);
-			    
-			    atualizarCarrinhoUI();
 			}
-        }
-    } catch (error) {
-        console.error("Erro no cálculo de frete:", error);
-    }
-}
+		} catch (error) {
+			console.error("Erro no cálculo de frete:", error);
+		}
+	}
 
 
 
