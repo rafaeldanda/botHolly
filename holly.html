@@ -589,8 +589,8 @@
             const data = await res.json();
             if (data.routes?.length > 0) {
                 const km = data.routes[0].distance / 1000;
-                const vKm = parseFloat(db.config.valorTele || 2.5);
-                db.config.valorTele = Math.max(km * vKm, parseFloat(db.config.valorMinimo || 5));
+                const vKm = parseFloat(db.config.valorTele || 0);
+                db.config.valorTele = Math.max(km * vKm, parseFloat(db.config.valorMinimo || 0));
                 atualizarCarrinhoUI();
             }
         }
