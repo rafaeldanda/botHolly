@@ -632,8 +632,8 @@
 			    // Tentamos ler uma chave exclusiva para o PREÇO (valorTelePorKm).
 			    // Se ela não existir (undefined), usamos o valor fixo 2.5.
 			    // NUNCA usamos db.config.valorTele para ler o multiplicador, pois ele é sobrescrito.
-			    const precoPorKm = parseFloat(db.config.valorTele || 2.5);
-			    const valorMinimo = parseFloat(db.config.valorMinimo || 5.0);
+			    const precoPorKm = parseFloat(db.config.valorTele || 0);
+			    const valorMinimo = parseFloat(db.config.valorMinimo || 0);
 			
 			    // Cálculo Final
 			    const resultadoFrete = Math.max(km * precoPorKm, valorMinimo);
