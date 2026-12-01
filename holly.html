@@ -287,6 +287,7 @@
     let lojaOnline = false;
 	let ativo = false;
 	let valorTeleCalculado = 0;
+	
     const idLoja = new URLSearchParams(window.location.search).get('l');
 
     // --- UTILITÁRIOS ---
@@ -631,10 +632,12 @@
 				const destino = data.waypoints?.at(-1);
 				const [longitude, latitude] = destino?.location ?? [];
 				
-				const localizacao = {
+				const locali = {
 				  type: 'Point',
 				  coordinates: [longitude, latitude]
 				};
+				
+				localizacao = locali;
 
 				console.log(localizacao); // { type: 'Point', coordinates: [-51.241646, -30.10949] }
 				
