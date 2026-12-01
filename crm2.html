@@ -1358,147 +1358,146 @@
         }
 
         function atualizarCamadasMapa(enquadrar = false) {
-            if (!map) return;
+    if (!map) return;
 
-            const metrica = document.getElementById('filtro-metrica').value;
+    const metrica = document.getElementById('filtro-metrica').value;
 
-            if (heatLayer) {
-                map.removeLayer(heatLayer);
-                heatLayer = null;
+    if (heatLayer) {
+        map.removeLayer(heatLayer);
+        heatLayer = null;
+    }
+    if (markersLayer) {
+        markersLayer.clearLayers();
+    }
+
+    const clientesComCoords = clientesAgrupados.filter(
+        c => c.coords && Number.isFinite(c.coords.lat) && Number.isFinite(c.coords.lng)
+    );
+    const pedidosComCoords = pedidosFiltrados.filter(
+        p => p.coords && Number.isFinite(p.coords.lat) && Number.isFinite(p.coords.lng)
+    );
+
+    if (clientesComCoords.length === 0 && pedidosComCoords.length === 0) return;
+
+    // 1. CAMADA DE CALOR (baseada em todos os pedidos com coordenadas)
+    if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'calor') && typeof L.heatLayer === 'function' && pedidosComCoords.length > 0) {
+        const totaisCliente = new Map();
+        pedidosFiltrados.forEach(p => {
+            if (p.status === 'cancelado') return;
+            const k = `${p.lojaId}::${p.clienteTelefone}`;
+            const atual = totaisCliente.get(k) || { gasto: 0, qtd: 0 };
+            atual.gasto += p.totalPedido;
+            atual.qtd += 1;
+            totaisCliente.set(k, atual);
+        });
+
+        const pesos = pedidosComCoords.map(p => {
+            if (metrica === 'quantidade') return Math.max(p.itens?.length || 1, 1);
+            if (metrica === 'ticket') {
+                const info = totaisCliente.get(`${p.lojaId}::${p.clienteTelefone}`);
+                return Math.max(info && info.qtd > 0 ? info.gasto / info.qtd : p.totalPedido, 1);
             }
-            if (markersLayer) {
-                markersLayer.clearLayers();
+            return Math.max(p.totalPedido, 1);
+        });
+
+        const maxPeso = Math.max(...pesos, 1);
+
+        const heatPoints = pedidosComCoords.map((p, idx) => [
+            p.coords.lat,
+            p.coords.lng,
+            Math.max(0.25, pesos[idx] / maxPeso)
+        ]);
+
+        heatLayer = L.heatLayer(heatPoints, {
+            radius: 36,
+            blur: 24,
+            maxZoom: 16,
+            gradient: {
+                0.2: '#3b82f6',
+                0.45: '#10b981',
+                0.7: '#facc15',
+                0.9: '#f97316',
+                1.0: '#dc2626'
             }
+        }).addTo(map);
+    }
 
-            const clientesComCoords = clientesAgrupados.filter(c => c.coords && Number.isFinite(c.coords.lat) && Number.isFinite(c.coords.lng));
+    // 2. CAMADA DE PINOS (pino principal do cliente + marcadores dos demais endereços)
+    if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'pinos') && markersLayer) {
+        clientesComCoords.forEach(cli => {
+            const corPin = cli.segmento === 'VIP' ? '#d97706'
+                : cli.segmento === 'Em Risco' ? '#e11d48'
+                : cli.segmento === 'Recorrente' ? '#059669'
+                : '#2563eb';
 
-            if (clientesComCoords.length === 0) return;
+            const icon = L.divIcon({
+                className: '',
+                html: `<div class="custom-pin" style="width:30px;height:30px;background:${corPin};">${cli.totalPedidos}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
 
-            /*if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'calor') && typeof L.heatLayer === 'function') {
-                const valores = clientesComCoords.map(c => {
-                    if (metrica === 'quantidade') return Math.max(c.totalPedidos, 1);
-                    if (metrica === 'ticket') return Math.max(c.ticketMedio, 1);
-                    return Math.max(c.valorTotalGasto, 1);
-                });
-                const maxVal = Math.max(...valores, 1);
+            const marker = L.marker([cli.coords.lat, cli.coords.lng], { icon });
 
-                const heatPoints = clientesComCoords.map((c, idx) => {
-                    const intensidadeNormalizada = Math.max(0.25, valores[idx] / maxVal);
-                    return [c.coords.lat, c.coords.lng, intensidadeNormalizada];
-                });
-
-                heatLayer = L.heatLayer(heatPoints, {
-                    radius: 36,
-                    blur: 24,
-                    maxZoom: 16,
-                    gradient: {
-                        0.2: '#3b82f6',
-                        0.45: '#10b981',
-                        0.7: '#facc15',
-                        0.9: '#f97316',
-                        1.0: '#dc2626'
-                    }
-                }).addTo(map);
-            }*/
-			
-			
-			const pedidosComCoords = pedidosFiltrados.filter(
-				p => p.coords && Number.isFinite(p.coords.lat) && Number.isFinite(p.coords.lng)
-			);
-
-			if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'calor') && typeof L.heatLayer === 'function') {
-				const totaisCliente = new Map();
-				pedidosFiltrados.forEach(p => {
-					if (p.status === 'cancelado') return;
-					const k = `${p.lojaId}::${p.clienteTelefone}`;
-					const atual = totaisCliente.get(k) || { gasto: 0, qtd: 0 };
-					atual.gasto += p.totalPedido;
-					atual.qtd += 1;
-					totaisCliente.set(k, atual);
-				});
-
-				const pesos = pedidosComCoords.map(p => {
-					if (metrica === 'quantidade') return Math.max(p.itens?.length || 1, 1);
-					if (metrica === 'ticket') {
-						const info = totaisCliente.get(`${p.lojaId}::${p.clienteTelefone}`);
-						return Math.max(info && info.qtd > 0 ? info.gasto / info.qtd : p.totalPedido, 1);
-					}
-					return Math.max(p.totalPedido, 1);
-				});
-
-				const maxPeso = Math.max(...pesos, 1);
-
-				const heatPoints = pedidosComCoords.map((p, idx) => [
-					p.coords.lat,
-					p.coords.lng,
-					Math.max(0.25, pesos[idx] / maxPeso)
-				]);
-
-				heatLayer = L.heatLayer(heatPoints, {
-					radius: 36,
-					blur: 24,
-					maxZoom: 16,
-					gradient: {
-						0.2: '#3b82f6',
-						0.45: '#10b981',
-						0.7: '#facc15',
-						0.9: '#f97316',
-						1.0: '#dc2626'
-					}
-				}).addTo(map);
-			}
-			
-			
-			
-
-            if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'pinos') && markersLayer) {
-                clientesComCoords.forEach(cli => {
-                    const corPin = cli.segmento === 'VIP' ? '#d97706'
-                        : cli.segmento === 'Em Risco' ? '#e11d48'
-                        : cli.segmento === 'Recorrente' ? '#059669'
-                        : '#2563eb';
-
-                    const icon = L.divIcon({
-                        className: '',
-                        html: `<div class="custom-pin" style="width:30px;height:30px;background:${corPin};">${cli.totalPedidos}</div>`,
-                        iconSize: [30, 30],
-                        iconAnchor: [15, 15]
-                    });
-
-                    const marker = L.marker([cli.coords.lat, cli.coords.lng], { icon });
-
-                    const popupHtml = `
-                        <div class="p-3.5 font-sans">
-                            <div class="flex items-center justify-between gap-2 mb-1">
-                                <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(cli.nome)}</span>
-                                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${getBadgeSegmentoClass(cli.segmento)}">${cli.segmento}</span>
-                            </div>
-                            <p class="text-[11px] text-slate-500 mb-2.5">${escapeHtml(cli.endereco)}</p>
-                            <div class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200/80 text-xs mb-2.5">
-                                <div>
-                                    <span class="text-[10px] text-slate-400 block">Total Gasto</span>
-                                    <strong class="text-emerald-700">${formatarMoeda(cli.valorTotalGasto)}</strong>
-                                </div>
-                                <div>
-                                    <span class="text-[10px] text-slate-400 block">Favorito</span>
-                                    <strong class="text-slate-800 truncate block">${escapeHtml(cli.itemFavorito)}</strong>
-                                </div>
-                            </div>
-                            <button onclick="abrirModalCliente('${escapeHtml(cli.chave)}')" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-                                Abrir Ficha CRM & WhatsApp
-                            </button>
+            const popupHtml = `
+                <div class="p-3.5 font-sans">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(cli.nome)}</span>
+                        <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${getBadgeSegmentoClass(cli.segmento)}">${cli.segmento}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-2.5">${escapeHtml(cli.endereco)}</p>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200/80 text-xs mb-2.5">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Total Gasto</span>
+                            <strong class="text-emerald-700">${formatarMoeda(cli.valorTotalGasto)}</strong>
                         </div>
-                    `;
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Favorito</span>
+                            <strong class="text-slate-800 truncate block">${escapeHtml(cli.itemFavorito)}</strong>
+                        </div>
+                    </div>
+                    <button onclick="abrirModalCliente('${escapeHtml(cli.chave)}')" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                        Abrir Ficha CRM & WhatsApp
+                    </button>
+                </div>
+            `;
 
-                    marker.bindPopup(popupHtml);
-                    marker.addTo(markersLayer);
+            marker.bindPopup(popupHtml);
+            marker.addTo(markersLayer);
+        });
+
+        // Marcação dos demais endereços de entrega do cliente que diferem do pino principal
+        pedidosComCoords.forEach(p => {
+            const cli = clientesAgrupados.find(c => c.chave === `${p.lojaId}::${p.clienteTelefone}`);
+            if (!cli || !cli.coords) return;
+
+            const mesmaCoordPrincipal =
+                Math.abs(p.coords.lat - cli.coords.lat) < 1e-6 &&
+                Math.abs(p.coords.lng - cli.coords.lng) < 1e-6;
+
+            if (!mesmaCoordPrincipal) {
+                const pontoExtra = L.circleMarker([p.coords.lat, p.coords.lng], {
+                    radius: 6,
+                    color: '#ffffff',
+                    weight: 2,
+                    fillColor: '#475569',
+                    fillOpacity: 0.9
                 });
-            }
 
-            if (enquadrar) {
-                centralizarNoMapa();
+                pontoExtra.bindTooltip(
+                    `${escapeHtml(cli.nome)} • ${escapeHtml(p.clienteEndereco)} (${formatarMoeda(p.totalPedido)})`,
+                    { direction: 'top' }
+                );
+                pontoExtra.on('click', () => abrirModalCliente(cli.chave));
+                pontoExtra.addTo(markersLayer);
             }
-        }
+        });
+    }
+
+    if (enquadrar) {
+        centralizarNoMapa();
+    }
+}
 
         function centralizarNoMapa() {
             if (!map) return;
