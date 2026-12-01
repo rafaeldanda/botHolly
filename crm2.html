@@ -1374,7 +1374,7 @@
 
             if (clientesComCoords.length === 0) return;
 
-            if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'calor') && typeof L.heatLayer === 'function') {
+            /*if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'calor') && typeof L.heatLayer === 'function') {
                 const valores = clientesComCoords.map(c => {
                     if (metrica === 'quantidade') return Math.max(c.totalPedidos, 1);
                     if (metrica === 'ticket') return Math.max(c.ticketMedio, 1);
@@ -1399,7 +1399,57 @@
                         1.0: '#dc2626'
                     }
                 }).addTo(map);
-            }
+            }*/
+			
+			
+			const pedidosComCoords = pedidosFiltrados.filter(
+				p => p.coords && Number.isFinite(p.coords.lat) && Number.isFinite(p.coords.lng)
+			);
+
+			if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'calor') && typeof L.heatLayer === 'function') {
+				const totaisCliente = new Map();
+				pedidosFiltrados.forEach(p => {
+					if (p.status === 'cancelado') return;
+					const k = `${p.lojaId}::${p.clienteTelefone}`;
+					const atual = totaisCliente.get(k) || { gasto: 0, qtd: 0 };
+					atual.gasto += p.totalPedido;
+					atual.qtd += 1;
+					totaisCliente.set(k, atual);
+				});
+
+				const pesos = pedidosComCoords.map(p => {
+					if (metrica === 'quantidade') return Math.max(p.itens?.length || 1, 1);
+					if (metrica === 'ticket') {
+						const info = totaisCliente.get(`${p.lojaId}::${p.clienteTelefone}`);
+						return Math.max(info && info.qtd > 0 ? info.gasto / info.qtd : p.totalPedido, 1);
+					}
+					return Math.max(p.totalPedido, 1);
+				});
+
+				const maxPeso = Math.max(...pesos, 1);
+
+				const heatPoints = pedidosComCoords.map((p, idx) => [
+					p.coords.lat,
+					p.coords.lng,
+					Math.max(0.25, pesos[idx] / maxPeso)
+				]);
+
+				heatLayer = L.heatLayer(heatPoints, {
+					radius: 36,
+					blur: 24,
+					maxZoom: 16,
+					gradient: {
+						0.2: '#3b82f6',
+						0.45: '#10b981',
+						0.7: '#facc15',
+						0.9: '#f97316',
+						1.0: '#dc2626'
+					}
+				}).addTo(map);
+			}
+			
+			
+			
 
             if ((modoVisualizacao === 'ambos' || modoVisualizacao === 'pinos') && markersLayer) {
                 clientesComCoords.forEach(cli => {
