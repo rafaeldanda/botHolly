@@ -628,13 +628,15 @@
 				const res = await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${cLoja[0]},${cLoja[1]};${cCli[0]},${cCli[1]}?access_token=${TOKEN_MAP_DELIVERY}`);
 				const data = await res.json();
 				
-				// Supondo que o objeto retornado esteja na variável `data`
-				const destino = data.waypoints[data.waypoints.length - 1];
+				const destino = data.waypoints?.at(-1);
+				const [longitude, latitude] = destino?.location ?? [];
 				
-				const longitude = destino.location[0]; // -51.241646
-				const latitude = destino.location[1];  // -30.10949
-				
-				console.log({ longitude, latitude });
+				const localizacao = {
+				  type: 'Point',
+				  coordinates: [longitude, latitude]
+				};
+
+				console.log(localizacao); // { type: 'Point', coordinates: [-51.241646, -30.10949] }
 				
 				if (data.routes?.length > 0) {
 					const km = data.routes[0].distance / 1000;
