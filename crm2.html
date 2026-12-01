@@ -667,22 +667,29 @@
         }
 
         function extrairCoordenadasDiretas(doc) {
-            if (!doc || typeof doc !== 'object') return null;
-            const c = (doc.cliente && typeof doc.cliente === 'object') ? doc.cliente : {};
-            const lat = parseMongoNumber(c.lat ?? doc.lat, NaN);
-            const lng = parseMongoNumber(c.lng ?? doc.lng, NaN);
-            if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
-                return { lat, lng };
-            }
-            if (c.location && Array.isArray(c.location.coordinates) && c.location.coordinates.length >= 2) {
-                const gLng = Number(c.location.coordinates[0]);
-                const gLat = Number(c.location.coordinates[1]);
-                if (Number.isFinite(gLat) && Number.isFinite(gLng) && (gLat !== 0 || gLng !== 0)) {
-                    return { lat: gLat, lng: gLng };
-                }
-            }
-            return null;
-        }
+			if (!doc || typeof doc !== 'object') return null;
+			const c = (doc.cliente && typeof doc.cliente === 'object') ? doc.cliente : {};
+
+			const lat = parseMongoNumber(c.lat ?? doc.lat, NaN);
+			const lng = parseMongoNumber(c.lng ?? doc.lng, NaN);
+			if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+				return { lat, lng };
+			}
+
+			const locObj = (doc.localizacao && typeof doc.localizacao === 'object')
+				? doc.localizacao
+				: ((c.location && typeof c.location === 'object') ? c.location : null);
+
+			if (locObj && Array.isArray(locObj.coordinates) && locObj.coordinates.length >= 2) {
+				const gLng = parseMongoNumber(locObj.coordinates[0], NaN);
+				const gLat = parseMongoNumber(locObj.coordinates[1], NaN);
+				if (Number.isFinite(gLat) && Number.isFinite(gLng) && (gLat !== 0 || gLng !== 0)) {
+					return { lat: gLat, lng: gLng };
+				}
+			}
+
+			return null;
+		}
 
         function normalizarPedido(raw, index) {
             const safeRaw = (raw && typeof raw === 'object') ? raw : {};
@@ -710,7 +717,7 @@
             const totalPedido = parseMongoNumber(safeRaw.totalPedido, 0);
             const totalTele = parseMongoNumber(safeRaw.totalTele, parseMongoNumber(loja.valorTele, 0));
 
-            const cidade = String(lojaEnd.cidade || 'Porto Alegre').trim();
+            const cidade = String(lojaEnd.cidade || loja.cidade || 'Porto Alegre').trim();
             const bairro = String(lojaEnd.bairro || '').trim();
             const enderecoCliente = String(cli.endereco || '').trim();
 
