@@ -745,6 +745,7 @@
                 nome, telefone: tel, 
                 endereco: entregaAtiva ? `${document.getElementById('cli-end').value}, ${document.getElementById('cli-num').value}, ${document.getElementById('cli-comp').value}` : "RETIRADA" 
             },
+			localizacao,
             totalPedido: (subtotal + taxa) - descCupom,
 			totalTele: valorTeleCalculado,
 			status:'solicitada',
