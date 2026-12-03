@@ -148,6 +148,7 @@
 
     <script>
         let allPedidos = [];
+		let allPlanos = [];
         let chartInstance = null;
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -169,6 +170,25 @@
                 console.error('Erro:', error);
             }
         }
+		
+		async function fetchData2() {
+            const webhookUrl2 = 'https://n8n.hollybrasil.com.br/webhook/01f2aba8-d3cd-41dc-a320-d07798bc65cf';
+            try {
+                const response2 = await fetch(webhookUrl2, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "action": "read", "lojaId": lojaIdParam })
+                });
+                const data2 = await response2.json();
+                allPlanos = Array.isArray(data2) ? data2 : [data2];
+                //processData();
+			//	console.log(allPlanos[0]?.lojaId);
+            } catch (error) {
+                console.error('Erro:', error);
+            }
+        }
+		
+		
 
         function processData() {
             const selectedMonth = document.getElementById('monthFilter').value;
@@ -229,7 +249,7 @@
             document.getElementById('totalDelivery').innerText = `R$ ${totalTele.toFixed(2)}`;
             document.getElementById('pixCount').innerText = pixCount;
             document.getElementById('pixCartao').innerText = pixCartao;
-            document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
+            //document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
             document.getElementById('totalOrdersCount').innerText = `${listaFiltrada.length} pedidos encontrados.`;
 
             // --- NOVA TRAVA DE DATA (01 A 10) ---
@@ -244,17 +264,43 @@
             const cardFatura = document.getElementById('faturaAtual').parentElement;
             const labelFatura = cardFatura.querySelector('p');
 
-            if (diaAtual >= 1 && diaAtual <= 10) {			
+			if(allPlanos[0]?.plano === "start"){
+				
+				document.getElementById('faturaAtual').innerText = `R$ ${allPlanos[0]?.valor.toFixed(2)}`;
+				cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
+				cardFatura.classList.remove('cursor-pointer', 'hover:border-teal-500');
+				cardFatura.onclick = null; 
+				labelFatura.innerText = "Plano Start";
 			
-				console.log("Mês selecionado "+ selectedMonth);
-				console.log("Mês atual  " + (mesCorreto+1));
-				if(selectedMonth < (mesCorreto+1)){
-					console.log("Deu certo ");
-					// Período Liberado
-					cardFatura.classList.remove('opacity-50', 'cursor-not-allowed', 'grayscale');
-					cardFatura.classList.add('cursor-pointer', 'hover:border-teal-500');
-					cardFatura.onclick = () => abrirFaturaPix('Porttoexpress@gmail.com', window.faturaAtual);
-					labelFatura.innerText = "Fatura Atual (Clique para Pagar)";
+			} else if(allPlanos[0]?.plano === "pro"){
+				document.getElementById('faturaAtual').innerText = `R$ ${allPlanos[0]?.valor.toFixed(2)}`;
+				cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
+				cardFatura.classList.remove('cursor-pointer', 'hover:border-teal-500');
+				cardFatura.onclick = null; 
+				labelFatura.innerText = "Plano Pro";
+			
+			} else if(allPlanos[0]?.plano === "enterprise"){
+				//se o plano for 1,7%
+				if (diaAtual >= 1 && diaAtual <= 10) {			
+				
+					console.log("Mês selecionado "+ selectedMonth);
+					console.log("Mês atual  " + (mesCorreto+1));
+					if(selectedMonth < (mesCorreto+1)){
+						console.log("Deu certo ");
+						// Período Liberado
+						document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
+						cardFatura.classList.remove('opacity-50', 'cursor-not-allowed', 'grayscale');
+						cardFatura.classList.add('cursor-pointer', 'hover:border-teal-500');
+						cardFatura.onclick = () => abrirFaturaPix('Porttoexpress@gmail.com', window.faturaAtual);
+						labelFatura.innerText = "Fatura Atual (Clique para Pagar)";
+					} else {
+						// Período Bloqueado (Hoje é dia 27, cairá aqui)
+						cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
+						cardFatura.classList.remove('cursor-pointer', 'hover:border-teal-500');
+						cardFatura.onclick = null; 
+						labelFatura.innerText = "Pagamento disponível apenas entre dias 01 e 10";
+					}
+					
 				} else {
 					// Período Bloqueado (Hoje é dia 27, cairá aqui)
 					cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
@@ -262,15 +308,17 @@
 					cardFatura.onclick = null; 
 					labelFatura.innerText = "Pagamento disponível apenas entre dias 01 e 10";
 				}
-                
-            } else {
-                // Período Bloqueado (Hoje é dia 27, cairá aqui)
-                cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
-                cardFatura.classList.remove('cursor-pointer', 'hover:border-teal-500');
-                cardFatura.onclick = null; 
-                labelFatura.innerText = "Pagamento disponível apenas entre dias 01 e 10";
-            }
-            // ------------------------------------
+			
+			} else {
+					
+					cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
+					cardFatura.classList.remove('cursor-pointer', 'hover:border-teal-500');
+					cardFatura.onclick = null; 
+					labelFatura.innerText = "Você esta no plano Gratis ainda. Aproveita!";
+			
+			}
+			
+            
 
             updateChart(listaFiltrada.length);
         }
@@ -349,7 +397,9 @@
             });
         }
 
-        fetchData();
+        fetchData2();
+		fetchData();
+		
     </script>
 </body>
 </html>
