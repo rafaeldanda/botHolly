@@ -165,7 +165,7 @@
                 });
                 const data = await response.json();
                 allPedidos = Array.isArray(data) ? data : [data];
-                processData();
+                //processData();
             } catch (error) {
                 console.error('Erro:', error);
             }
@@ -181,7 +181,7 @@
                 });
                 const data2 = await response2.json();
                 allPlanos = Array.isArray(data2) ? data2 : [data2];
-                //processData();
+                processData();
 			//	console.log(allPlanos[0]?.lojaId);
             } catch (error) {
                 console.error('Erro:', error);
@@ -249,7 +249,7 @@
             document.getElementById('totalDelivery').innerText = `R$ ${totalTele.toFixed(2)}`;
             document.getElementById('pixCount').innerText = pixCount;
             document.getElementById('pixCartao').innerText = pixCartao;
-            document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
+           // document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
             document.getElementById('totalOrdersCount').innerText = `${listaFiltrada.length} pedidos encontrados.`;
 
             // --- NOVA TRAVA DE DATA (01 A 10) ---
@@ -286,19 +286,26 @@
 					console.log("Mês selecionado "+ selectedMonth);
 					console.log("Mês atual  " + (mesCorreto+1));
 					if(selectedMonth < (mesCorreto+1)){
-						console.log("Deu certo ");
-						// Período Liberado
+						console.log("Período Liberado so mês passado");
+						// Período Liberado so mês passado
 						document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
 						cardFatura.classList.remove('opacity-50', 'cursor-not-allowed', 'grayscale');
 						cardFatura.classList.add('cursor-pointer', 'hover:border-teal-500');
 						cardFatura.onclick = () => abrirFaturaPix('Porttoexpress@gmail.com', window.faturaAtual);
 						labelFatura.innerText = "Fatura Atual (Clique para Pagar)";
-					} else {
-						// Período Bloqueado (Hoje é dia 27, cairá aqui)
+					} else if(selectedMonth == (mesCorreto+1)){
+					// Período Liberado so mês atual
+						console.log("Período Liberado so mês atual");
+						/*document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
 						cardFatura.classList.add('opacity-50', 'cursor-not-allowed', 'grayscale');
 						cardFatura.classList.remove('cursor-pointer', 'hover:border-teal-500');
 						cardFatura.onclick = null; 
-						labelFatura.innerText = "Pagamento disponível apenas entre dias 01 e 10";
+						labelFatura.innerText = "Pagamento disponível apenas entre dias 01 e 10";*/
+						document.getElementById('faturaAtual').innerText = `R$ ${faturaCalculada.toFixed(2)}`;
+						cardFatura.classList.remove('opacity-50', 'cursor-not-allowed', 'grayscale');
+						cardFatura.classList.add('cursor-pointer', 'hover:border-teal-500');
+						cardFatura.onclick = () => abrirFaturaPix('Porttoexpress@gmail.com', window.faturaAtual);
+						labelFatura.innerText = "Fatura Atual (Clique para Pagar)";
 					}
 					
 				} else {
@@ -396,9 +403,13 @@
                 options: { maintainAspectRatio: false, cutout: '75%' }
             });
         }
-
-        fetchData2();
+		
+       
 		fetchData();
+		setTimeout(() => {
+   fetchData2();
+}, 1500);
+		
 		
     </script>
 </body>
